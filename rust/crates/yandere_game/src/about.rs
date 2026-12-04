@@ -5,6 +5,8 @@
 //! alpha values to Bevy UI nodes.  Press `F1` to open the About screen and
 //! `Space` / `Enter` to advance it, mirroring `Xbox_A` in the original.
 
+use crate::dialogue::DialogueSet;
+use crate::game_state::GameSet;
 use bevy::prelude::*;
 
 use yandere_core::about::AboutScreen;
@@ -70,7 +72,10 @@ impl Plugin for AboutPlugin {
             .add_systems(Startup, spawn_about_ui)
             .add_systems(
                 Update,
-                (toggle_about, advance_about, update_about_ui).chain(),
+                (toggle_about, advance_about, update_about_ui)
+                    .chain()
+                    .after(GameSet::Input)
+                    .before(DialogueSet::Input),
             );
     }
 }

@@ -8,7 +8,10 @@ use yandere_core::student_json::StudentJson;
 use yandere_core::student_routine::{ActionContext, Destination, RoutineEvent, StudentRoutine};
 
 use crate::clock::GameClock;
+use crate::game_state::GameSet;
+use crate::interaction::StudentInteractions;
 use crate::layout::{SchoolLayout, StudentPlace};
+use crate::player::Player;
 
 /// `StudentScript.WalkSpeed`.
 pub const WALK_SPEED: f32 = 1.0;
@@ -47,6 +50,8 @@ pub struct Student {
     pub routine: StudentRoutine,
     pub target: Vec3,
     pub shoe_timer: Option<Timer>,
+    /// If Some, the student is following the player and this is the player entity.
+    pub following_player: Option<Entity>,
 }
 
 impl Student {
@@ -54,6 +59,17 @@ impl Student {
         if let Some(destination) = self.routine.destination() {
             self.target = layout.destination(self.place, destination);
         }
+    }
+
+    /// Called when the student starts following the player.
+    pub fn start_following(&mut self, player_entity: Entity) {
+        self.following_player = Some(player_entity);
+    }
+
+    /// Called when the student stops following the player and resumes routine.
+    pub fn stop_following(&mut self, layout: &SchoolLayout) {
+        self.following_player = None;
+        self.retarget(layout);
     }
 }
 
@@ -64,7 +80,13 @@ impl Plugin for StudentsPlugin {
         app.insert_resource(StudentData::load())
             .init_resource::<SchoolLayout>()
             .add_systems(Startup, spawn_students)
-            .add_systems(Update, (update_routines, move_students).chain());
+            .add_systems(
+                Update,
+                (update_routines, move_students)
+                    .chain()
+                    .after(crate::interaction::tick_interactions)
+                    .in_set(GameSet::World),
+            );
     }
 }
 
@@ -118,6 +140,7 @@ fn spawn_students(
             routine,
             target: start,
             shoe_timer: None,
+            following_player: None,
         };
         student.retarget(&layout);
         commands.spawn((
@@ -134,11 +157,32 @@ fn update_routines(
     time: Res<Time>,
     clock: Res<GameClock>,
     layout: Res<SchoolLayout>,
+    interactions: Res<StudentInteractions>,
+    player: Query<Entity, With<Player>>,
     mut students: Query<(&mut Student, &Transform)>,
 ) {
     let hour_time = clock.clock.hour_time();
+    let player_entity = player.single().ok();
+
     for (mut student, transform) in &mut students {
         let student = &mut *student;
+
+        // Check if this student has a FollowingPlayer interaction
+        let is_following = interactions
+            .0
+            .get(student.id)
+            .map(|i| i.ty == yandere_core::enums::StudentInteractionType::FollowingPlayer)
+            .unwrap_or(false);
+
+        if is_following && player_entity.is_some() {
+            if let Some(player_entity) = player_entity {
+                student.start_following(player_entity);
+            }
+        } else if student.following_player.is_some() {
+            // Interaction ended, resume routine
+            student.stop_following(&layout);
+        }
+
         if let Some(timer) = &mut student.shoe_timer {
             if timer.tick(time.delta()).is_finished() {
                 student.shoe_timer = None;
@@ -146,6 +190,10 @@ fn update_routines(
                     student.retarget(&layout);
                 }
             }
+            continue;
+        }
+        // Finish an ongoing shoe change before following; do not freeze its timer.
+        if student.following_player.is_some() {
             continue;
         }
         let here = Vec3::new(transform.translation.x, 0.0, transform.translation.z);
@@ -161,12 +209,46 @@ fn update_routines(
     }
 }
 
-fn move_students(time: Res<Time>, mut students: Query<(&Student, &mut Transform)>) {
+fn move_students(
+    time: Res<Time>,
+    player: Query<&Transform, (With<Player>, Without<Student>)>,
+    mut students: Query<(&Student, &mut Transform)>,
+) {
     let dt = time.delta_secs();
+    let player_transform = player.single().ok();
+
     for (student, mut transform) in &mut students {
         if student.shoe_timer.is_some() {
             continue;
         }
+
+        // If following player, move towards player
+        if let Some(player_transform) = player_transform {
+            if student.following_player.is_some() {
+                let here = Vec3::new(transform.translation.x, 0.0, transform.translation.z);
+                let target = Vec3::new(
+                    player_transform.translation.x,
+                    0.0,
+                    player_transform.translation.z,
+                );
+                let to_target = target - here;
+                let distance = to_target.length();
+
+                // Keep a small distance behind the player
+                const FOLLOW_DISTANCE: f32 = 2.0;
+                if distance > FOLLOW_DISTANCE {
+                    let direction = to_target / distance;
+                    let step = direction * (WALK_SPEED * dt).min(distance - FOLLOW_DISTANCE);
+                    transform.translation += step;
+                    let look = Vec3::new(target.x, transform.translation.y, target.z);
+                    if look.distance_squared(transform.translation) > 1e-4 {
+                        transform.look_at(look, Vec3::Y);
+                    }
+                }
+                continue;
+            }
+        }
+
         let here = Vec3::new(transform.translation.x, 0.0, transform.translation.z);
         let to_target = student.target - here;
         let distance = to_target.length();

@@ -4,6 +4,8 @@
 //! module renders the spawned names as a scrolling list.  Press `F2` to open
 //! the credits and `Space` / `Enter` to skip them (the original's `Xbox_X`).
 
+use crate::dialogue::DialogueSet;
+use crate::game_state::GameSet;
 use bevy::prelude::*;
 
 use yandere_core::credit_json::CreditJson;
@@ -47,7 +49,13 @@ impl Plugin for CreditsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CreditsUi>()
             .add_systems(Startup, spawn_credits_ui)
-            .add_systems(Update, (toggle_credits, update_credits).chain());
+            .add_systems(
+                Update,
+                (toggle_credits, update_credits)
+                    .chain()
+                    .after(GameSet::Input)
+                    .before(DialogueSet::Input),
+            );
     }
 }
 

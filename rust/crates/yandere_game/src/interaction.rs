@@ -8,6 +8,9 @@ use bevy::prelude::*;
 use yandere_core::enums::StudentInteractionType;
 use yandere_core::interaction::InteractionSystem;
 
+use crate::game_state::GameSet;
+use crate::player::YandereState;
+
 #[derive(Resource, Default)]
 pub struct StudentInteractions(pub InteractionSystem);
 
@@ -16,7 +19,7 @@ pub struct InteractionPlugin;
 impl Plugin for InteractionPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<StudentInteractions>()
-            .add_systems(Update, tick_interactions);
+            .add_systems(Update, tick_interactions.in_set(GameSet::World));
     }
 }
 
@@ -34,6 +37,16 @@ impl StudentInteractions {
     }
 }
 
-fn tick_interactions(time: Res<Time>, mut interactions: ResMut<StudentInteractions>) {
+pub(crate) fn tick_interactions(
+    time: Res<Time>,
+    mut interactions: ResMut<StudentInteractions>,
+    mut player: ResMut<YandereState>,
+) {
     interactions.0.tick(time.delta_secs());
+    player.0.followers.retain(|id| {
+        interactions
+            .0
+            .get(*id)
+            .is_some_and(|i| i.ty == StudentInteractionType::FollowingPlayer)
+    });
 }

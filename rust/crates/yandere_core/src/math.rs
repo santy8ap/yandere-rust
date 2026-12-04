@@ -35,6 +35,11 @@ impl Vector3 {
         z: 0.0,
     };
 
+    /// Lower-case alias used by generated/ported code (`Vector3.zero`).
+    pub const fn zero() -> Self {
+        Self::ZERO
+    }
+
     pub const fn new(x: f32, y: f32, z: f32) -> Self {
         Self { x, y, z }
     }
@@ -113,6 +118,11 @@ impl Color {
         a: 0.0,
     };
 
+    /// Lower-case alias used by generated/ported code (`Color.white`).
+    pub const fn white() -> Self {
+        Self::WHITE
+    }
+
     pub const fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self { r, g, b, a }
     }
@@ -187,7 +197,27 @@ impl Quaternion {
         w: 1.0,
     };
 
+    /// Lower-case alias used by generated/ported code (`Quaternion.identity`).
+    pub const fn identity() -> Self {
+        Self::IDENTITY
+    }
+
     pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
         Self { x, y, z, w }
+    }
+}
+
+/// Unity `Plane` (`normal`, `distance`), used by the delinquent line-of-sight
+/// checks.  It is a plain value type so it serializes with the rest of the
+/// script state.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Plane {
+    pub normal: Vector3,
+    pub distance: f32,
+}
+
+impl Plane {
+    pub const fn new(normal: Vector3, distance: f32) -> Self {
+        Self { normal, distance }
     }
 }

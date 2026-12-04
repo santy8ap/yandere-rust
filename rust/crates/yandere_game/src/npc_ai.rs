@@ -16,7 +16,7 @@ mod routine;
 
 use bevy::prelude::*;
 
-use crate::game_state::YandereGameState;
+use crate::game_state::GameSet;
 
 pub use perception::{AwarenessChanged, AwarenessSettings, PlayerConduct};
 pub use routine::WorldTime;
@@ -41,13 +41,16 @@ impl Plugin for NpcAiPlugin {
                 Update,
                 (NpcAiSet::Perception, NpcAiSet::Routine, NpcAiSet::Movement)
                     .chain()
-                    .run_if(is_playing),
+                    .in_set(GameSet::World),
             )
             .add_systems(Startup, routine::spawn_demo_npcs)
             .add_systems(
                 Update,
                 (
-                    (perception::track_player_conduct, perception::update_awareness)
+                    (
+                        perception::track_player_conduct,
+                        perception::update_awareness,
+                    )
                         .chain()
                         .in_set(NpcAiSet::Perception),
                     (routine::sync_world_time, routine::follow_schedule)
@@ -58,8 +61,4 @@ impl Plugin for NpcAiPlugin {
                 ),
             );
     }
-}
-
-fn is_playing(game: Res<YandereGameState>) -> bool {
-    game.is_playing()
 }

@@ -2,6 +2,10 @@
 
 use bevy::prelude::*;
 
+use yandere_core::yandere_script::YandereScript;
+
+use crate::dialogue::{DialogueSet, DialogueUi};
+use crate::game_state::GameSet;
 use crate::students::Student;
 
 const PLAYER_SPEED: f32 = 4.0;
@@ -20,15 +24,23 @@ pub struct CameraRig;
 #[derive(Resource, Default)]
 pub struct SelectedStudent(pub Option<Entity>);
 
+/// Player state (sanity, inventory, followers, etc.) ported from YandereScript.
+#[derive(Resource, Default)]
+pub struct YandereState(pub YandereScript);
+
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SelectedStudent>()
+            .init_resource::<YandereState>()
             .add_systems(Startup, spawn_player)
             .add_systems(
                 Update,
-                (move_player, follow_player, inspect_student).chain(),
+                (move_player, follow_player, inspect_student)
+                    .chain()
+                    .after(DialogueSet::Input)
+                    .in_set(GameSet::World),
             );
     }
 }
@@ -56,8 +68,12 @@ fn spawn_player(
 fn move_player(
     keys: Res<ButtonInput<KeyCode>>,
     time: Res<Time<Real>>,
+    dialogue: Res<DialogueUi>,
     mut query: Query<&mut Transform, With<Player>>,
 ) {
+    if dialogue.is_open() {
+        return;
+    }
     let Ok(mut transform) = query.single_mut() else {
         return;
     };
@@ -107,11 +123,12 @@ fn follow_player(
 
 fn inspect_student(
     keys: Res<ButtonInput<KeyCode>>,
+    dialogue: Res<DialogueUi>,
     player: Query<&Transform, With<Player>>,
     students: Query<(Entity, &Transform), With<Student>>,
     mut selected: ResMut<SelectedStudent>,
 ) {
-    if !keys.just_pressed(KeyCode::KeyE) {
+    if dialogue.is_open() || !keys.just_pressed(KeyCode::KeyE) {
         return;
     }
     let Ok(player) = player.single() else {

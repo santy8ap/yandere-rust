@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::enums::{RivalEliminationType, StudentWitnessType};
 use crate::globals::{counselor_globals, student_globals};
+use crate::math::Vector3;
 
 /// The six offense categories recognized by `CounselorScript.UpdateInterrogation`.
 #[repr(i32)]
@@ -135,6 +136,45 @@ pub struct RivalLectureResult {
     pub elimination: Option<RivalEliminationType>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CounselorHighlight {
+    pub narcotics_window_active: bool,
+    pub local_position: Vector3,
+}
+
+/// Port of `CounselorScript.UpdateHighlight` (0x0600147c).
+pub fn update_highlight(selected: &mut i32, current_position: Vector3) -> CounselorHighlight {
+    if *selected < 1 {
+        *selected = 7;
+    } else if *selected > 7 {
+        *selected = 1;
+    }
+    CounselorHighlight {
+        narcotics_window_active: *selected == 6,
+        local_position: Vector3::new(
+            current_position.x,
+            200.0 - 50.0 * *selected as f32,
+            current_position.z,
+        ),
+    }
+}
+
+/// Port of `CounselorScript.SilenceClips` (0x06001484). Clip references are
+/// opaque engine handles; the original replaces indices 0 through 10.
+pub fn silence_clips(clips: &mut [Option<usize>], longest_silence: Option<usize>) {
+    for clip in clips.iter_mut().take(11) {
+        *clip = longest_silence;
+    }
+}
+
+/// Port of `CounselorScript.SpawnDelinquents` (0x06001485). The returned IDs
+/// are the existing students whose `Spawned` flag an engine adapter must set.
+pub fn spawn_delinquents(students: &[Option<usize>]) -> Vec<usize> {
+    (76usize..=80)
+        .filter(|id| matches!(students.get(*id - 1), Some(Some(_))))
+        .collect()
+}
+
 /// Persistent and session state for `CounselorScript`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CounselorState {
@@ -159,6 +199,28 @@ pub struct CounselorState {
 impl CounselorState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Port of `CounselorScript.LoadExcusesUsed` (0x06001481).
+    pub fn load_excuses_used(&mut self) {
+        self.excuses_used = [
+            counselor_globals::blood_excuse_used(),
+            counselor_globals::insanity_excuse_used(),
+            counselor_globals::lewd_excuse_used(),
+            counselor_globals::theft_excuse_used(),
+            counselor_globals::trespass_excuse_used(),
+            counselor_globals::weapon_excuse_used(),
+        ];
+    }
+
+    /// Port of `CounselorScript.SaveExcusesUsed` (0x06001480).
+    pub fn save_excuses_used(&self) {
+        counselor_globals::set_blood_excuse_used(self.excuses_used[0]);
+        counselor_globals::set_insanity_excuse_used(self.excuses_used[1]);
+        counselor_globals::set_lewd_excuse_used(self.excuses_used[2]);
+        counselor_globals::set_theft_excuse_used(self.excuses_used[3]);
+        counselor_globals::set_trespass_excuse_used(self.excuses_used[4]);
+        counselor_globals::set_weapon_excuse_used(self.excuses_used[5]);
     }
 
     pub fn load_from_globals() -> Self {
@@ -210,7 +272,31 @@ impl CounselorState {
         }
     }
 
-    /// Persists counselor counters, excuses, and rival expulsion progress (`EndOfDayScript` lines 2936-2944).
+    /// Port of `CounselorScript.SaveCounselorData` (0x06001482).
+    pub fn save_counselor_data(&self) {
+        counselor_globals::set_counselor_punishments(self.counselor_punishments);
+        counselor_globals::set_counselor_visits(self.counselor_visits);
+        counselor_globals::set_counselor_tape(self.counselor_tape);
+        counselor_globals::set_blood_visits(self.visits[0]);
+        counselor_globals::set_insanity_visits(self.visits[1]);
+        counselor_globals::set_lewd_visits(self.visits[2]);
+        counselor_globals::set_theft_visits(self.visits[3]);
+        counselor_globals::set_trespass_visits(self.visits[4]);
+        counselor_globals::set_weapon_visits(self.visits[5]);
+        counselor_globals::set_blood_blame_used(self.blames_used[0]);
+        counselor_globals::set_insanity_blame_used(self.blames_used[1]);
+        counselor_globals::set_lewd_blame_used(self.blames_used[2]);
+        counselor_globals::set_theft_blame_used(self.blames_used[3]);
+        counselor_globals::set_trespass_blame_used(self.blames_used[4]);
+        counselor_globals::set_weapon_blame_used(self.blames_used[5]);
+        counselor_globals::set_apologies_used(self.apologies_used);
+        counselor_globals::set_weapons_banned(self.weapons_banned);
+        counselor_globals::set_delinquent_punishments(self.delinquent_punishments);
+    }
+
+    /// Composite persistence used by the existing end-of-day port. The exact
+    /// CIL routes remain available as `save_counselor_data` and
+    /// `save_excuses_used`; reports and rival progress are saved separately.
     pub fn save_to_globals(&self) {
         counselor_globals::set_counselor_punishments(self.counselor_punishments);
         counselor_globals::set_counselor_visits(self.counselor_visits);

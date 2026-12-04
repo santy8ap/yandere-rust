@@ -8,16 +8,40 @@ use bevy::prelude::*;
 use yandere_core::enums::GameOverType;
 use yandere_core::game_state::{GameController, GameState};
 
+use crate::about::AboutUi;
+use crate::credits::CreditsUi;
+use crate::dialogue::{DialogueSet, DialogueUi};
+
 #[derive(Resource, Default)]
 pub struct YandereGameState(pub GameController);
+
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum GameSet {
+    Input,
+    World,
+}
+
+pub fn simulation_running(
+    game: Res<YandereGameState>,
+    dialogue: Res<DialogueUi>,
+    about: Res<AboutUi>,
+    credits: Res<CreditsUi>,
+) -> bool {
+    game.is_playing() && !dialogue.is_open() && !about.visible && !credits.visible
+}
 
 pub struct GameStatePlugin;
 
 impl Plugin for GameStatePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<YandereGameState>()
+            .configure_sets(
+                Update,
+                (GameSet::Input, DialogueSet::Input, GameSet::World).chain(),
+            )
+            .configure_sets(Update, GameSet::World.run_if(simulation_running))
             .add_systems(Startup, start_new_day)
-            .add_systems(Update, (handle_input, handle_time_skip).chain());
+            .add_systems(Update, handle_input.in_set(GameSet::Input));
     }
 }
 
@@ -25,8 +49,18 @@ fn start_new_day(mut game: ResMut<YandereGameState>) {
     game.0.start_day(1);
 }
 
-fn handle_input(keys: Res<ButtonInput<KeyCode>>, mut game: ResMut<YandereGameState>) {
-    if keys.just_pressed(KeyCode::Escape) {
+fn handle_input(
+    keys: Res<ButtonInput<KeyCode>>,
+    dialogue: Res<DialogueUi>,
+    about: Res<AboutUi>,
+    credits: Res<CreditsUi>,
+    mut game: ResMut<YandereGameState>,
+) {
+    if keys.just_pressed(KeyCode::Escape)
+        && !dialogue.is_open()
+        && !about.visible
+        && !credits.visible
+    {
         game.0.toggle_pause();
     }
 
@@ -41,11 +75,6 @@ fn handle_input(keys: Res<ButtonInput<KeyCode>>, mut game: ResMut<YandereGameSta
             }
         }
     }
-}
-
-fn handle_time_skip(keys: Res<ButtonInput<KeyCode>>, mut game: ResMut<YandereGameState>) {
-    let skipping = keys.pressed(KeyCode::KeyT) && game.0.is_playing();
-    game.0.time_skipping = skipping;
 }
 
 impl YandereGameState {

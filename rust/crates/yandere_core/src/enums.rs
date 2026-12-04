@@ -61,8 +61,9 @@ impl EnumInt for BodyPartType {
 }
 
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BucketContentsType {
+    #[default]
     Water = 0,
     Gas = 1,
     Weights = 2,
@@ -84,8 +85,11 @@ impl EnumInt for BucketContentsType {
 }
 
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 pub enum ClubType {
+    #[default]
     None = 0,
     Cooking = 1,
     Drama = 2,
@@ -541,8 +545,9 @@ impl EnumInt for PKDirType {
 }
 
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PersonaType {
+    #[default]
     None = 0,
     Loner = 1,
     TeachersPet = 2,
@@ -1074,8 +1079,9 @@ impl EnumInt for ShopType {
 }
 
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SpawnedObjectType {
+    #[default]
     None = 0,
     SmokeBomb = 1,
     BoxOfBangSnaps = 2,
@@ -2146,8 +2152,9 @@ impl EnumInt for TimeOfDay {
 }
 
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum WeaponType {
+    #[default]
     Knife = 1,
     Katana = 2,
     Bat = 3,
@@ -2349,3 +2356,82 @@ impl EnumInt for YanderePersonaType {
         self as i32
     }
 }
+
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum TaskType {
+    #[default]
+    None = 0,
+    Elimination = 1,
+    Social = 2,
+    Cleaning = 3,
+    Fetch = 4,
+    Investigation = 5,
+    Sabotage = 6,
+    Distraction = 7,
+    Kidnapping = 8,
+    Poisoning = 9,
+    Framing = 10,
+    Matchmaking = 11,
+    Expulsion = 12,
+    Betrayal = 13,
+    Custom = 99,
+}
+
+impl EnumInt for TaskType {
+    fn from_i32(value: i32) -> Option<Self> {
+        match value {
+            0 => Some(Self::None),
+            1 => Some(Self::Elimination),
+            2 => Some(Self::Social),
+            3 => Some(Self::Cleaning),
+            4 => Some(Self::Fetch),
+            5 => Some(Self::Investigation),
+            6 => Some(Self::Sabotage),
+            7 => Some(Self::Distraction),
+            8 => Some(Self::Kidnapping),
+            9 => Some(Self::Poisoning),
+            10 => Some(Self::Framing),
+            11 => Some(Self::Matchmaking),
+            12 => Some(Self::Expulsion),
+            13 => Some(Self::Betrayal),
+            99 => Some(Self::Custom),
+            _ => None,
+        }
+    }
+
+    fn as_i32(self) -> i32 {
+        self as i32
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum TaskStatus {
+    #[default]
+    Inactive = 0,
+    Active = 1,
+    Completed = 2,
+    Failed = 3,
+    Cancelled = 4,
+    OnHold = 5,
+}
+
+impl EnumInt for TaskStatus {
+    fn from_i32(value: i32) -> Option<Self> {
+        match value {
+            0 => Some(Self::Inactive),
+            1 => Some(Self::Active),
+            2 => Some(Self::Completed),
+            3 => Some(Self::Failed),
+            4 => Some(Self::Cancelled),
+            5 => Some(Self::OnHold),
+            _ => None,
+        }
+    }
+
+    fn as_i32(self) -> i32 {
+        self as i32
+    }
+}
+

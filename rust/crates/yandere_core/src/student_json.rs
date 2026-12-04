@@ -8,12 +8,13 @@
 use std::path::PathBuf;
 
 use crate::enums::{ClubType, EnumInt, PersonaType};
+use serde::{Deserialize, Serialize};
 use crate::json_data::{self, JsonDataError};
 use crate::schedule_block::ScheduleBlock;
 use crate::tf_utils;
 use crate::{game_globals, option_globals};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StudentJson {
     name: String,
     realname: String,

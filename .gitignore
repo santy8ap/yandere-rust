@@ -1,0 +1,15 @@
+# Juego original, código descompilado y copias de sus datos: solo en local, no se versionan
+/YandereSimulator/
+/decompiled/
+/rust/assets/JSON/
+/rust/assets/StreamingAssets/
+/rust/assets/extracted/
+
+# Artefactos de compilación
+/rust/target/
+__pycache__/
+*.pyc
+
+# Datos originales y respaldo de investigación locales
+/rust/assets/Portraits/
+/investigation_backup.json

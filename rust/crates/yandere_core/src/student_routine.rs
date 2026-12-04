@@ -19,8 +19,9 @@ use crate::enums::{ClubType, PersonaType, StudentActionType};
 use crate::schedule_block::ScheduleBlock;
 
 /// `scheduleBlock.destination` strings handled by `GetDestinations`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Destination {
+    #[default]
     Spawn,
     Locker,
     Seat,
@@ -227,7 +228,7 @@ pub enum RoutineEvent {
     StartChangingShoes,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StudentRoutine {
     blocks: Vec<ScheduleBlock>,
     destinations: Vec<Destination>,
@@ -282,6 +283,15 @@ impl StudentRoutine {
 
     pub fn action(&self) -> Option<StudentActionType> {
         self.actions.get(self.phase).copied()
+    }
+
+    /// Get the schedule index for a given weekday (simplified: same schedule every day).
+    pub fn get_schedule_index(&self, _weekday: crate::date_and_time::DayOfWeek) -> Option<usize> {
+        if self.blocks.is_empty() {
+            None
+        } else {
+            Some(self.phase.min(self.blocks.len() - 1))
+        }
     }
 
     pub fn indoors(&self) -> bool {

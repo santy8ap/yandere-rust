@@ -40,7 +40,7 @@ fn spawn_hud(mut commands: Commands) {
     ));
     commands.spawn((
         Text::new(
-            "WASD: mover | Shift: correr | E: inspeccionar | T (mantener): saltar tiempo | F1: about | F2: créditos",
+            "WASD: mover | Shift: correr | E: inspeccionar | F: hablar | T (mantener): saltar tiempo | F1: about | F2: créditos",
         ),
         TextFont {
             font_size: FontSize::Px(16.0),
@@ -58,6 +58,7 @@ fn spawn_hud(mut commands: Commands) {
 
 fn update_hud(
     game: Res<GameClock>,
+    state: Res<crate::game_state::YandereGameState>,
     data: Res<StudentData>,
     selected: Res<SelectedStudent>,
     students: Query<&Student>,
@@ -75,6 +76,9 @@ fn update_hud(
         period,
         students.iter().count()
     );
+    if state.is_paused() {
+        hud.push_str("\nPAUSA · Esc para continuar");
+    }
     if game.day_over {
         hud.push_str("\n\nFIN DEL DÍA (6:00 PM)");
     }

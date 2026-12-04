@@ -5,8 +5,11 @@ use bevy::prelude::*;
 
 use yandere_core::date_and_time::DayOfWeek;
 use yandere_core::school_clock::{
-    self, ClockTick, SchoolClock, DEFAULT_START_HOUR, DEFAULT_TIME_SPEED,
+    self, ClockTick, DEFAULT_START_HOUR, DEFAULT_TIME_SPEED, SchoolClock,
 };
+
+use crate::dialogue::{DialogueSet, DialogueUi};
+use crate::game_state::{GameSet, YandereGameState};
 
 /// `Time.timeScale` target while time skipping.
 const TIME_SKIP_SCALE: f32 = 10.0;
@@ -46,7 +49,14 @@ pub struct ClockPlugin;
 impl Plugin for ClockPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<GameClock>()
-            .add_systems(Update, (time_skip, tick_clock, apply_lighting).chain());
+            .add_systems(
+                Update,
+                time_skip.after(DialogueSet::Input).before(GameSet::World),
+            )
+            .add_systems(
+                Update,
+                (tick_clock, apply_lighting).chain().in_set(GameSet::World),
+            );
     }
 }
 
@@ -55,9 +65,19 @@ impl Plugin for ClockPlugin {
 fn time_skip(
     keys: Res<ButtonInput<KeyCode>>,
     clock: Res<GameClock>,
+    mut game: ResMut<YandereGameState>,
+    dialogue: Res<DialogueUi>,
+    about: Res<crate::about::AboutUi>,
+    credits: Res<crate::credits::CreditsUi>,
     mut time: ResMut<Time<Virtual>>,
 ) {
-    let skipping = keys.pressed(KeyCode::KeyT) && !clock.day_over;
+    let skipping = keys.pressed(KeyCode::KeyT)
+        && !clock.day_over
+        && game.is_playing()
+        && !dialogue.is_open()
+        && !about.visible
+        && !credits.visible;
+    game.0.time_skipping = skipping;
     let target = if skipping { TIME_SKIP_SCALE } else { 1.0 };
     if time.relative_speed() != target {
         time.set_relative_speed(target);
